@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduSpace Stylist - 3D 옥상/실내 인테리어 플래너 (Standalone)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;700&display=swap');
+
+    :root {
+      --bg-dark: #0b0f19;
+      --panel-bg: rgba(15, 23, 42, 0.75);
+      --panel-border: rgba(255, 255, 255, 0.08);
+      --accent: #4f46e5;
+      --accent-glow: rgba(79, 70, 229, 0.4);
+      --accent-light: #818cf8;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* Floating Sidebar */
+    .sidebar {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 340px;
+      max-height: calc(100vh - 40px);
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 
+                  0 0 0 1px rgba(255, 255, 255, 0.05);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background-color: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+
+    .header {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .section {
+      padding: 20px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* UI Grid of buttons */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition-smooth);
+    }
+
+    .btn:hover {
+      background: rgba(79, 70, 229, 0.15);
+      border-color: var(--accent-light);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      border-color: var(--accent-light);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .btn-danger {
+      grid-column: span 2;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      border-color: #f87171;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    /* Material Selectors */
+    .material-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .material-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: var(--transition-smooth);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .material-circle:hover {
+      transform: scale(1.15);
+    }
+
+    .material-circle.active {
+      border-color: var(--text-main);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* Bottom Controls HUD */
+    .hud-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 24px;
+      z-index: 10;
+      display: flex;
+      gap: 20px;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .hud-item strong {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    /* Selected Object Panel */
+    .selection-panel {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 280px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 20px;
+      z-index: 10;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: none;
+      animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .selection-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .selection-info {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .rotation-slider {
+      width: 100%;
+      margin-top: 8px;
+      accent-color: var(--accent);
+    }
+
+    /* Floor Selector Overlay */
+    .floor-selector {
+      position: absolute;
+      top: 20px;
+      left: 380px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      padding: 6px;
+      border-radius: 12px;
+    }
+
+    .floor-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .floor-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .floor-btn.active {
+      background: var(--accent);
+      color: var(--text-main);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Quick Walkthrough Overlay */
+    .walkthrough-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.4) 100%);
+      pointer-events: none;
+      z-index: 5;
+      display: none;
+    }
+  </style>
+
+  <!-- ES Import Map for CDNs -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/examples/jsm/controls/OrbitControls.js": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Viewport Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Floor Selector Overlay -->
+  <div class="floor-selector">
+    <button class="floor-btn active" data-floor="1">지상 1층</button>
+    <button class="floor-btn" data-floor="2">지상 2층</button>
+    <button class="floor-btn" data-floor="3">지상 3층</button>
+    <button class="floor-btn" data-floor="4">지상 4층</button>
+    <button class="floor-btn" data-floor="roof">지붕층</button>
+  </div>
+
+  <!-- Floating Sidebar (UI Panel) -->
+  <div class="sidebar">
+    <div class="header">
+      <h1>
+        <svg viewBox="0 0 24 24" width="24" height="24">
+          <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3zm0 2.85l6.5 5.85H17v8h-2v-6H9v6H7v-8H5.5L12 5.85z" fill="currentColor"/>
+        </svg>
+        EduSpace Stylist
+      </h1>
+      <p>학교 내부 3D 공간 인테리어 플래너</p>
+    </div>
+
+    <!-- Section 1: Camera Modes -->
+    <div class="section">
+      <div class="section-title">카메라 모드</div>
+      <div class="grid-container">
+        <button class="btn active" id="btn-orbit">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z" />
+          </svg>
+          3D 조감도
+        </button>
+        <button class="btn" id="btn-walk">
+          <svg viewBox="0 0 24 24">
+            <path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 22h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.7-1.1-1-1.8-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z"/>
+          </svg>
+          1인칭 탐색
+        </button>
+      </div>
+    </div>
+
+    <!-- Section 2: Library Items -->
+    <div class="section">
+      <div class="section-title">가구 라이브러리 (클릭하여 추가)</div>
+      <div class="grid-container">
+        <button class="btn add-item-btn" data-type="desk_student">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 4h18v2H3V4zm2 4h14v2H5V8zm-2 6h18v2H3v-2zm4 4h10v2H7v-2z" />
+          </svg>
+          학생 책걸상
+        </button>
+        <button class="btn add-item-btn" data-type="desk_teacher">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 18v3h3v-3h10v3h3v-3h1v-6H3v6h1zM3 5v5h18V5H3zm8 2h2v1h-2V7z" />
+          </svg>
+          교사 교단/책상
+        </button>
+        <button class="btn add-item-btn" data-type="blackboard">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12z"/>
+          </svg>
+          전자 칠판
+        </button>
+        <button class="btn add-item-btn" data-type="cabinet">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 12H7v-2h10v2zm0-4H7V9h10v2z"/>
+          </svg>
+          사물함 캐비닛
+        </button>
+        <button class="btn add-item-btn" data-type="bookshelf">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM5 4h7v5H5V4zm0 10h7v6H5v-6zm14 6h-5v-6h5v6zm0-8h-5V4h5v8z"/>
+          </svg>
+          도서 책장
+        </button>
+        <button class="btn add-item-btn" data-type="plant">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15.92V20h-2v-2.08c-2.28-.46-4-2.48-4-4.92h2c0 1.66 1.34 3 3 3s3-1.34 3-3h2c0 2.44-1.72 4.46-4 4.92z"/>
+          </svg>
+          실내 화분
+        </button>
+      </div>
+    </div>
+
+    <!-- Section 3: Room Styling -->
+    <div class="section">
+      <div class="section-title">벽 마감재 (교실 내부)</div>
+      <div class="material-selector" id="wall-selector">
+        <div class="material-circle active" style="background-color: #ededed;" data-color="#ededed" title="밝은 미색"></div>
+        <div class="material-circle" style="background-color: #e0f2fe;" data-color="#e0f2fe" title="그린스마트 블루"></div>
+        <div class="material-circle" style="background-color: #f0fdf4;" data-color="#f0fdf4" title="파스텔 그린"></div>
+        <div class="material-circle" style="background-color: #f3f4f6;" data-color="#f3f4f6" title="모던 웜그레이"></div>
+      </div>
+
+      <div class="section-title" style="margin-top: 16px;">바닥 마감재 (교실 내부)</div>
+      <div class="material-selector" id="floor-selector-textures">
+        <div class="material-circle active" style="background: #a16207;" data-texture="wood" title="친환경 목재 바닥"></div>
+        <div class="material-circle" style="background: #64748b;" data-texture="tile" title="그레이 디럭스 타일"></div>
+        <div class="material-circle" style="background: #1e293b;" data-texture="rubber" title="소음 저감 고무 카펫"></div>
+      </div>
+    </div>
+
+    <!-- Section 4: Data Management -->
+    <div class="section" style="border-bottom: none;">
+      <div class="section-title">작업 관리</div>
+      <div class="grid-container">
+        <button class="btn" id="btn-save">인테리어 저장</button>
+        <button class="btn" id="btn-load">저장 로드</button>
+        <button class="btn btn-danger" id="btn-clear">전체 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selected Object Control Panel -->
+  <div class="selection-panel" id="selection-panel">
+    <div class="selection-title">
+      <span id="selected-item-name">학생 책걸상</span>
+    </div>
+    <div class="selection-info">
+      드래그하여 위치를 옮기고, 아래 슬라이더로 가구의 방향을 360도 회전시킬 수 있습니다.
+    </div>
+    <div style="margin-bottom: 16px;">
+      <label style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;">가구 회전 (방향)</label>
+      <input type="range" min="0" max="360" value="0" class="rotation-slider" id="item-rotation">
+    </div>
+    <div class="grid-container">
+      <button class="btn btn-danger" style="grid-column: span 2;" id="btn-delete-item">삭제 (Delete)</button>
+    </div>
+  </div>
+
+  <!-- Walkthrough Screen Effect -->
+  <div class="walkthrough-overlay" id="walkthrough-overlay"></div>
+
+  <!-- HUD Control Guide -->
+  <div class="hud-controls">
+    <div class="hud-item" id="hud-camera-guide">
+      <strong id="hud-mode-badge">조감도</strong>
+      <span id="hud-text-guide">마우스 왼쪽 드래그: 회전 | 휠: 확대/축소 | 오른쪽 드래그: 이동</span>
+    </div>
+    <div class="hud-item" style="border-left: 1px solid var(--panel-border); padding-left: 20px;">
+      <strong>가구 이동</strong> <span>클릭 드래그로 바닥 위 배치</span>
+    </div>
+  </div>
+
+  <!-- JavaScript Modules directly from unpkg CDN -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+    // --- Global variables ---
+    let scene, camera, renderer, controls;
+    let classroomFrame = null;
+    let furnitureGroup = null;
+    let selectedObject = null;
+    let isDragging = false;
+    let dragPlane = null;
+    let currentFloor = '1';
+    let wallMaterial, floorMaterial;
+    let dirLight, ambientLight;
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const offset = new THREE.Vector3();
+    const intersection = new THREE.Vector3();
+
+    let currentMode = 'orbit';
+    const walkKeys = { w: false, a: false, s: false, d: false };
+    const walkVelocity = new THREE.Vector3();
+    const walkDirection = new THREE.Vector3();
+    let walkYaw = -Math.PI / 2;
+    let walkPitch = 0;
+    const eyeHeight = 1.6;
+
+    // Procedural texture generators
+    function createWoodTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#854d0e';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3;
+      const plankHeight = 64;
+      for (let y = 0; y < 512; y += plankHeight) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(512, y);
+        ctx.stroke();
+        for (let x = (y % 128 === 0 ? 0 : 64); x < 512; x += 128) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + plankHeight);
+          ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 40; i++) {
+        ctx.beginPath();
+        const y = Math.random() * 512;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(128, y + (Math.random() - 0.5) * 20, 384, y + (Math.random() - 0.5) * 20, 512, y);
+        ctx.stroke();
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2, 2);
+      return texture;
+    }
+
+    function createTileTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1000; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.4)' : 'rgba(100,116,139,0.2)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, 256, 256);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(8, 8);
+      return texture;
+    }
+
+    function createRubberTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#0f172a';
+      for (let x = 16; x < 128; x += 32) {
+        for (let y = 16; y < 128; y += 32) {
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(12, 12);
+      return texture;
+    }
+
+    function init() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#090d16');
+      scene.fog = new THREE.FogExp2('#090d16', 0.02);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 12, 14);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 - 0.05;
+      controls.minDistance = 3;
+      controls.maxDistance = 40;
+
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+
+      dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight.position.set(10, 20, 10);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 0.5;
+      dirLight.shadow.camera.far = 40;
+      const d = 15;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      const roomLight = new THREE.PointLight(0xffffff, 0.6, 20);
+      roomLight.position.set(0, 4, 0);
+      roomLight.castShadow = true;
+      roomLight.shadow.bias = -0.001;
+      scene.add(roomLight);
+
+      const gridHelper = new THREE.GridHelper(50, 50, 0x334155, 0x1e293b);
+      gridHelper.position.y = -0.01;
+      scene.add(gridHelper);
+
+      classroomFrame = new THREE.Group();
+      scene.add(classroomFrame);
+
+      furnitureGroup = new THREE.Group();
+      scene.add(furnitureGroup);
+
+      const planeGeo = new THREE.PlaneGeometry(100, 100);
+      planeGeo.rotateX(-Math.PI / 2);
+      dragPlane = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ visible: false }));
+      scene.add(dragPlane);
+
+      rebuildClassroom();
+
+      window.addEventListener('resize', onWindowResize);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      renderer.domElement.addEventListener('pointermove', onPointerMove);
+      renderer.domElement.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+
+      setupUI();
+      animate();
+    }
+
+    function rebuildClassroom() {
+      while (classroomFrame.children.length > 0) {
+        classroomFrame.remove(classroomFrame.children[0]);
+      }
+
+      const roomW = 8.1;
+      const roomD = 6.6;
+      const roomH = 3.2;
+
+      wallMaterial = new THREE.MeshStandardMaterial({
+        color: 0xededed,
+        roughness: 0.8,
+        side: THREE.DoubleSide
+      });
+
+      const woodTex = createWoodTexture();
+      floorMaterial = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        roughness: 0.4
+      });
+
+      const floorGeo = new THREE.PlaneGeometry(roomW, roomD);
+      const floor = new THREE.Mesh(floorGeo, floorMaterial);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      classroomFrame.add(floor);
+
+      if (currentFloor !== 'roof') {
+        const ceilGeo = new THREE.PlaneGeometry(roomW, roomD);
+        const ceiling = new THREE.Mesh(ceilGeo, new THREE.MeshStandardMaterial({
+          color: 0xdddddd,
+          roughness: 0.9,
+          side: THREE.DoubleSide
+        }));
+        ceiling.position.y = roomH;
+        ceiling.rotation.x = Math.PI / 2;
+        classroomFrame.add(ceiling);
+
+        for (let x = -2; x <= 2; x += 2) {
+          for (let z = -1.5; z <= 1.5; z += 1.5) {
+            const lightFixture = new THREE.Mesh(
+              new THREE.BoxGeometry(0.8, 0.05, 0.4),
+              new THREE.MeshBasicMaterial({ color: 0xfffee0 })
+            );
+            lightFixture.position.set(x, roomH - 0.02, z);
+            classroomFrame.add(lightFixture);
+          }
+        }
+      }
+
+      const wallThickness = 0.2;
+
+      const backWallGeo = new THREE.BoxGeometry(roomW, roomH, wallThickness);
+      const backWall = new THREE.Mesh(backWallGeo, wallMaterial);
+      backWall.position.set(0, roomH / 2, -roomD / 2 - wallThickness / 2);
+      backWall.receiveShadow = true;
+      backWall.castShadow = true;
+      classroomFrame.add(backWall);
+
+      if (currentFloor !== 'roof') {
+        const wallH_low = 0.9;
+        const wallH_high = 0.6;
+        
+        const leftWallLowGeo = new THREE.BoxGeometry(wallThickness, wallH_low, roomD);
+        const leftWallLow = new THREE.Mesh(leftWallLowGeo, wallMaterial);
+        leftWallLow.position.set(-roomW / 2 - wallThickness / 2, wallH_low / 2, 0);
+        leftWallLow.receiveShadow = true;
+        leftWallLow.castShadow = true;
+        classroomFrame.add(leftWallLow);
+
+        const leftWallHighGeo = new THREE.BoxGeometry(wallThickness, wallH_high, roomD);
+        const leftWallHigh = new THREE.Mesh(leftWallHighGeo, wallMaterial);
+        leftWallHigh.position.set(-roomW / 2 - wallThickness / 2, roomH - wallH_high / 2, 0);
+        leftWallHigh.receiveShadow = true;
+        leftWallHigh.castShadow = true;
+        classroomFrame.add(leftWallHigh);
+
+        const glassMaterial = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.3,
+          roughness: 0.1,
+          metalness: 0.9,
+          transmission: 0.9,
+          ior: 1.5,
+          side: THREE.DoubleSide
+        });
+        
+        const windowGeo = new THREE.PlaneGeometry(roomD - 0.4, roomH - wallH_low - wallH_high);
+        const windowGlass = new THREE.Mesh(windowGeo, glassMaterial);
+        windowGlass.position.set(-roomW / 2 - wallThickness / 2, (roomH + wallH_low - wallH_high) / 2, 0);
+        windowGlass.rotation.y = Math.PI / 2;
+        classroomFrame.add(windowGlass);
+
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+        const frameLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, roomH - wallH_low - wallH_high, 0.06), frameMat);
+        frameLeft.position.set(-roomW / 2 - wallThickness / 2, (roomH + wallH_low - wallH_high) / 2, -roomD / 2 + 0.2);
+        classroomFrame.add(frameLeft);
+
+        const frameRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, roomH - wallH_low - wallH_high, 0.06), frameMat);
+        frameRight.position.set(-roomW / 2 - wallThickness / 2, (roomH + wallH_low - wallH_high) / 2, roomD / 2 - 0.2);
+        classroomFrame.add(frameRight);
+
+        const frameMid = new THREE.Mesh(new THREE.BoxGeometry(0.06, roomH - wallH_low - wallH_high, 0.06), frameMat);
+        frameMid.position.set(-roomW / 2 - wallThickness / 2, (roomH + wallH_low - wallH_high) / 2, 0);
+        classroomFrame.add(frameMid);
+      } else {
+        const leftFence = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, 1.2, roomD), wallMaterial);
+        leftFence.position.set(-roomW / 2 - wallThickness / 2, 1.2 / 2, 0);
+        classroomFrame.add(leftFence);
+      }
+
+      const rightWallH = (currentFloor === 'roof') ? 1.2 : roomH;
+      const rightWallGeo = new THREE.BoxGeometry(wallThickness, rightWallH, roomD);
+      const rightWall = new THREE.Mesh(rightWallGeo, wallMaterial);
+      rightWall.position.set(roomW / 2 + wallThickness / 2, rightWallH / 2, 0);
+      rightWall.receiveShadow = true;
+      rightWall.castShadow = true;
+      classroomFrame.add(rightWall);
+
+      if (currentFloor !== 'roof') {
+        const doorFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(wallThickness + 0.02, 2.1, 1.0),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+        );
+        doorFrame.position.set(roomW / 2 + wallThickness / 2, 2.1 / 2, 1.8);
+        classroomFrame.add(doorFrame);
+      }
+
+      if (currentFloor === 'roof') {
+        dirLight.intensity = 1.3;
+        ambientLight.color.setHex(0xe0f2fe);
+        ambientLight.intensity = 0.6;
+        scene.background.setHex(0x020617);
+        scene.fog.color.setHex(0x020617);
+      } else {
+        dirLight.intensity = 0.8;
+        ambientLight.color.setHex(0xffffff);
+        ambientLight.intensity = 0.4;
+        scene.background.setHex(0x090d16);
+        scene.fog.color.setHex(0x090d16);
+      }
+    }
+
+    function createStudentDesk() {
+      const group = new THREE.Group();
+      group.name = "학생 책걸상";
+      group.userData = { type: 'desk_student' };
+
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.04, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.5 })
+      );
+      plate.position.y = 0.73;
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      group.add(plate);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.2 });
+      const legGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.7);
+      
+      const legsOffset = { x: 0.3, z: 0.2 };
+      const positions = [
+        [legsOffset.x, legsOffset.z],
+        [-legsOffset.x, legsOffset.z],
+        [legsOffset.x, -legsOffset.z],
+        [-legsOffset.x, -legsOffset.z]
+      ];
+
+      positions.forEach(pos => {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(pos[0], 0.35, pos[1]);
+        leg.castShadow = true;
+        group.add(leg);
+      });
+
+      const drawer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.08, 0.38),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      drawer.position.set(0, 0.65, 0);
+      group.add(drawer);
+
+      const chair = new THREE.Group();
+      chair.position.set(0, 0, 0.45);
+
+      const seat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.03, 0.38),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+      );
+      seat.position.y = 0.42;
+      seat.castShadow = true;
+      chair.add(seat);
+
+      const backrest = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.18, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+      );
+      backrest.position.set(0, 0.72, 0.17);
+      backrest.castShadow = true;
+      chair.add(backrest);
+
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8 });
+      const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32), rodMat);
+      rod1.position.set(-0.12, 0.58, 0.17);
+      chair.add(rod1);
+      const rod2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32), rodMat);
+      rod2.position.set(0.12, 0.58, 0.17);
+      chair.add(rod2);
+
+      const chairLegGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.4);
+      const cLegsOffset = { x: 0.16, z: 0.16 };
+      const cPositions = [
+        [cLegsOffset.x, cLegsOffset.z],
+        [-cLegsOffset.x, cLegsOffset.z],
+        [cLegsOffset.x, -cLegsOffset.z],
+        [-cLegsOffset.x, -cLegsOffset.z]
+      ];
+      cPositions.forEach(pos => {
+        const leg = new THREE.Mesh(chairLegGeo, legMat);
+        leg.position.set(pos[0], 0.2, pos[1]);
+        leg.castShadow = true;
+        chair.add(leg);
+      });
+
+      group.add(chair);
+      return group;
+    }
+
+    function createTeacherDesk() {
+      const group = new THREE.Group();
+      group.name = "교사 교단/책상";
+      group.userData = { type: 'desk_teacher' };
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 0.74, 0.8),
+        new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.4 })
+      );
+      body.position.y = 0.37;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      group.add(body);
+
+      const topPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.68, 0.04, 0.86),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.3 })
+      );
+      topPlate.position.y = 0.76;
+      topPlate.castShadow = true;
+      group.add(topPlate);
+
+      const drawerLine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.8, 0.08, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x1c1917 })
+      );
+      drawerLine.position.set(0, 0.62, 0.4);
+      group.add(drawerLine);
+
+      const chair = new THREE.Group();
+      chair.position.set(0, 0, -0.6);
+
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 });
+      const wheelBase = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04), baseMat);
+      wheelBase.position.y = 0.08;
+      chair.add(wheelBase);
+
+      const cylinderStand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3), baseMat);
+      cylinderStand.position.y = 0.23;
+      chair.add(cylinderStand);
+
+      const seat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.08, 0.48),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      seat.position.y = 0.42;
+      seat.castShadow = true;
+      chair.add(seat);
+
+      const armrestMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.3), armrestMat);
+      armL.position.set(-0.25, 0.52, 0);
+      chair.add(armL);
+      const armR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.3), armrestMat);
+      armR.position.set(0.25, 0.52, 0);
+      chair.add(armR);
+
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.5, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      back.position.set(0, 0.72, -0.21);
+      back.castShadow = true;
+      chair.add(back);
+
+      group.add(chair);
+      return group;
+    }
+
+    function createBlackboard() {
+      const group = new THREE.Group();
+      group.name = "전자 칠판";
+      group.userData = { type: 'blackboard' };
+
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 1.6, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.1 })
+      );
+      frame.position.y = 1.6;
+      frame.castShadow = true;
+      group.add(frame);
+
+      const screen = new THREE.Mesh(
+        new THREE.BoxGeometry(3.48, 1.48, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.05, metalness: 0.9 })
+      );
+      screen.position.set(0, 1.6, 0.03);
+      group.add(screen);
+
+      const glow = new THREE.Mesh(
+        new THREE.BoxGeometry(3.44, 0.02, 0.01),
+        new THREE.MeshBasicMaterial({ color: 0x4f46e5 })
+      );
+      glow.position.set(0, 0.88, 0.04);
+      group.add(glow);
+
+      return group;
+    }
+
+    function createCabinet() {
+      const group = new THREE.Group();
+      group.name = "사물함 캐비닛";
+      group.userData = { type: 'cabinet' };
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 1.8, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.6 })
+      );
+      body.position.y = 0.9;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      group.add(body);
+
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0x6b7280 });
+      for (let x = -0.2; x <= 0.2; x += 0.4) {
+        const divider = new THREE.Mesh(new THREE.BoxGeometry(0.005, 1.76, 0.01), lineMat);
+        divider.position.set(x, 0.9, 0.226);
+        group.add(divider);
+      }
+      for (let y = 0.45; y <= 1.35; y += 0.45) {
+        const divider = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.005, 0.01), lineMat);
+        divider.position.set(0, y, 0.226);
+        group.add(divider);
+      }
+
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.9 });
+      const handleGeo = new THREE.SphereGeometry(0.015, 8, 8);
+      const lockerCols = [-0.4, 0.0, 0.4];
+      const lockerRows = [0.225, 0.675, 1.125, 1.575];
+
+      lockerCols.forEach(cx => {
+        lockerRows.forEach(ry => {
+          const handle = new THREE.Mesh(handleGeo, handleMat);
+          handle.position.set(cx + 0.12, ry, 0.23);
+          group.add(handle);
+        });
+      });
+
+      return group;
+    }
+
+    function createBookshelf() {
+      const group = new THREE.Group();
+      group.name = "도서 책장";
+      group.userData = { type: 'bookshelf' };
+
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5 });
+      const outer = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.0, 0.38), woodMat);
+      outer.position.y = 1.0;
+      outer.castShadow = true;
+      outer.receiveShadow = true;
+      group.add(outer);
+
+      const innerBack = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 1.9, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x451a03 })
+      );
+      innerBack.position.set(0, 1.0, 0.01);
+      group.add(innerBack);
+
+      const shelfGeo = new THREE.BoxGeometry(1.3, 0.04, 0.34);
+      const shelfHeights = [0.4, 0.8, 1.2, 1.6];
+      shelfHeights.forEach(h => {
+        const shelf = new THREE.Mesh(shelfGeo, woodMat);
+        shelf.position.set(0, h, 0.02);
+        group.add(shelf);
+      });
+
+      const bookColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899];
+      const shelfYOffsets = [0.02, 0.42, 0.82, 1.22, 1.62];
+
+      shelfYOffsets.forEach(sy => {
+        let currentX = -0.58;
+        while (currentX < 0.55) {
+          const bookW = 0.02 + Math.random() * 0.03;
+          const bookH = 0.16 + Math.random() * 0.08;
+          const bookD = 0.22 + Math.random() * 0.04;
+          const bookColor = bookColors[Math.floor(Math.random() * bookColors.length)];
+
+          const book = new THREE.Mesh(
+            new THREE.BoxGeometry(bookW, bookH, bookD),
+            new THREE.MeshStandardMaterial({ color: bookColor, roughness: 0.6 })
+          );
+          
+          if (Math.random() > 0.8) {
+            book.rotation.z = (Math.random() - 0.5) * 0.25;
+          }
+
+          book.position.set(currentX + bookW/2, sy + bookH/2, 0.04);
+          book.castShadow = true;
+          group.add(book);
+
+          currentX += bookW + 0.01 + Math.random() * 0.02;
+          if (Math.random() > 0.6) currentX += 0.04;
+        }
+      });
+
+      return group;
+    }
+
+    function createPlant() {
+      const group = new THREE.Group();
+      group.name = "실내 화분";
+      group.userData = { type: 'plant' };
+
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.18, 0.45, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })
+      );
+      pot.position.y = 0.225;
+      pot.castShadow = true;
+      group.add(pot);
+
+      const dirt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.02, 12),
+        new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 })
+      );
+      dirt.position.y = 0.44;
+      group.add(dirt);
+
+      const foliage = new THREE.Group();
+      foliage.position.y = 0.45;
+
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6), stemMat);
+      stem.position.y = 0.3;
+      foliage.add(stem);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+      const leafGeo = new THREE.SphereGeometry(0.25, 8, 8);
+      
+      const leavesPositions = [
+        [0, 0.6, 0],
+        [0.15, 0.45, 0.1],
+        [-0.15, 0.5, -0.1],
+        [-0.1, 0.35, 0.15],
+        [0.12, 0.32, -0.12]
+      ];
+
+      leavesPositions.forEach(pos => {
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        leaf.scale.set(1.2, 0.8, 1);
+        leaf.position.set(pos[0], pos[1], pos[2]);
+        leaf.castShadow = true;
+        foliage.add(leaf);
+      });
+
+      group.add(foliage);
+      return group;
+    }
+
+    function createScienceTable() {
+      const group = new THREE.Group();
+      group.name = "과학 실험대";
+      group.userData = { type: 'science_table' };
+
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(2.0, 0.76, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+      );
+      base.position.y = 0.38;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+
+      const topPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(2.04, 0.04, 1.04),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2 })
+      );
+      topPlate.position.y = 0.78;
+      topPlate.castShadow = true;
+      group.add(topPlate);
+
+      const sink = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.001, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 })
+      );
+      sink.position.set(0, 0.801, 0);
+      group.add(sink);
+
+      const faucet = new THREE.Group();
+      faucet.position.set(0, 0.8, -0.18);
+      const faucetMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.1 });
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22), faucetMat);
+      stand.position.y = 0.11;
+      faucet.add(stand);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.08), faucetMat);
+      head.position.set(0, 0.22, 0.03);
+      faucet.add(head);
+      group.add(faucet);
+
+      const beakerMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0284c7,
+        transparent: true,
+        opacity: 0.5,
+        roughness: 0.1,
+        transmission: 0.9
+      });
+      const beaker = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8), beakerMat);
+      beaker.position.set(-0.6, 0.86, 0.2);
+      group.add(beaker);
+
+      const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.08, 0.14, 8), beakerMat);
+      flask.position.set(0.6, 0.87, -0.2);
+      group.add(flask);
+
+      return group;
+    }
+
+    function createComputerDesk() {
+      const group = new THREE.Group();
+      group.name = "스마트 컴퓨터 데스크";
+      group.userData = { type: 'computer_desk' };
+
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.72, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+      );
+      desk.position.y = 0.36;
+      desk.castShadow = true;
+      desk.receiveShadow = true;
+      group.add(desk);
+
+      const topPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.24, 0.04, 0.74),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5 })
+      );
+      topPlate.position.y = 0.74;
+      topPlate.castShadow = true;
+      group.add(topPlate);
+
+      const monitor = new THREE.Group();
+      monitor.position.set(0, 0.76, -0.15);
+      const mBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      monitor.add(mBase);
+      const mStand = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      mStand.position.y = 0.09;
+      monitor.add(mStand);
+      const mFrame = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.36, 0.03), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      mFrame.position.y = 0.26;
+      mFrame.castShadow = true;
+      monitor.add(mFrame);
+      const display = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.33, 0.01), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+      display.position.set(0, 0.26, 0.015);
+      monitor.add(display);
+      group.add(monitor);
+
+      const keyboard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.01, 0.15),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+      );
+      keyboard.position.set(-0.05, 0.765, 0.14);
+      group.add(keyboard);
+
+      const mouseItem = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.01, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+      );
+      mouseItem.position.set(0.24, 0.765, 0.14);
+      group.add(mouseItem);
+
+      return group;
+    }
+
+    function createSolarPanel() {
+      const group = new THREE.Group();
+      group.name = "친환경 태양광 패널";
+      group.userData = { type: 'solar_panel' };
+
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 });
+      
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2), standMat);
+      legL.position.set(-0.7, 0.6, 0);
+      legL.rotation.z = 0.2;
+      legL.castShadow = true;
+      group.add(legL);
+
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2), standMat);
+      legR.position.set(0.7, 0.6, 0);
+      legR.rotation.z = -0.2;
+      legR.castShadow = true;
+      group.add(legR);
+
+      const panelFrame = new THREE.Group();
+      panelFrame.position.set(0, 1.1, 0);
+      panelFrame.rotation.x = -0.4;
+
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 1.1, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
+      );
+      back.castShadow = true;
+      panelFrame.add(back);
+
+      const grid = new THREE.Mesh(
+        new THREE.BoxGeometry(1.72, 1.02, 0.01),
+        new THREE.MeshPhysicalMaterial({ color: 0x1e3a8a, metalness: 0.9, roughness: 0.1, transmission: 0.5 })
+      );
+      grid.position.z = 0.03;
+      panelFrame.add(grid);
+
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa });
+      for (let x = -0.6; x <= 0.6; x += 0.3) {
+        const line = new THREE.Mesh(new THREE.BoxGeometry(0.005, 1.0, 0.002), lineMat);
+        line.position.set(x, 0, 0.036);
+        panelFrame.add(line);
+      }
+      for (let y = -0.4; y <= 0.4; y += 0.2) {
+        const line = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.005, 0.002), lineMat);
+        line.position.set(0, y, 0.036);
+        panelFrame.add(line);
+      }
+
+      group.add(panelFrame);
+      return group;
+    }
+
+    function spawnFurniture(type) {
+      let model;
+      switch (type) {
+        case 'desk_student': model = createStudentDesk(); break;
+        case 'desk_teacher': model = createTeacherDesk(); break;
+        case 'blackboard':
+          model = createBlackboard();
+          model.position.set(0, 0, -3.15);
+          break;
+        case 'cabinet': model = createCabinet(); break;
+        case 'bookshelf': model = createBookshelf(); break;
+        case 'plant': model = createPlant(); break;
+        case 'science_table': model = createScienceTable(); break;
+        case 'computer_desk': model = createComputerDesk(); break;
+        case 'solar_panel': model = createSolarPanel(); break;
+        default: return;
+      }
+
+      if (type !== 'blackboard') {
+        model.position.set((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 3);
+      }
+      
+      furnitureGroup.add(model);
+      selectObject(model);
+    }
+
+    function selectObject(obj) {
+      if (selectedObject) {
+        deselectObject();
+      }
+
+      selectedObject = obj;
+      
+      const bbox = new THREE.BoxHelper(selectedObject, 0x818cf8);
+      bbox.name = "outline_helper";
+      selectedObject.add(bbox);
+
+      const panel = document.getElementById('selection-panel');
+      const nameLabel = document.getElementById('selected-item-name');
+      const rotSlider = document.getElementById('item-rotation');
+
+      nameLabel.innerText = selectedObject.name;
+      rotSlider.value = THREE.MathUtils.radToDeg(selectedObject.rotation.y);
+      panel.style.display = 'block';
+    }
+
+    function deselectObject() {
+      if (!selectedObject) return;
+      const helper = selectedObject.getObjectByName("outline_helper");
+      if (helper) {
+        selectedObject.remove(helper);
+      }
+      selectedObject = null;
+      document.getElementById('selection-panel').style.display = 'none';
+    }
+
+    function deleteSelectedObject() {
+      if (!selectedObject) return;
+      furnitureGroup.remove(selectedObject);
+      deselectObject();
+    }
+
+    function onPointerDown(event) {
+      event.preventDefault();
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(furnitureGroup.children, true);
+
+      if (intersects.length > 0) {
+        let root = intersects[0].object;
+        while (root.parent && root.parent !== furnitureGroup) {
+          root = root.parent;
+        }
+
+        selectObject(root);
+
+        if (currentMode === 'orbit') {
+          controls.enabled = false;
+        }
+        isDragging = true;
+
+        const planeIntersects = raycaster.intersectObject(dragPlane);
+        if (planeIntersects.length > 0) {
+          offset.copy(root.position).sub(planeIntersects[0].point);
+        }
+      } else {
+        deselectObject();
+      }
+    }
+
+    function onPointerMove(event) {
+      event.preventDefault();
+
+      if (currentMode === 'walk') {
+        if (event.buttons === 1) {
+          const movementX = event.movementX || 0;
+          const movementY = event.movementY || 0;
+          walkYaw -= movementX * 0.003;
+          walkPitch -= movementY * 0.003;
+          walkPitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, walkPitch));
+        }
+        return;
+      }
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      if (isDragging && selectedObject) {
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObject(dragPlane);
+
+        if (intersects.length > 0) {
+          const newPos = intersects[0].point.clone().add(offset);
+          const halfW = 8.1 / 2 - 0.35;
+          const halfD = 6.6 / 2 - 0.35;
+          selectedObject.position.x = Math.max(-halfW, Math.min(halfW, newPos.x));
+          selectedObject.position.z = Math.max(-halfD, Math.min(halfD, newPos.z));
+
+          const helper = selectedObject.getObjectByName("outline_helper");
+          if (helper) {
+            selectedObject.remove(helper);
+            const bbox = new THREE.BoxHelper(selectedObject, 0x818cf8);
+            bbox.name = "outline_helper";
+            selectedObject.add(bbox);
+          }
+        }
+      }
+    }
+
+    function onPointerUp() {
+      isDragging = false;
+      if (currentMode === 'orbit') {
+        controls.enabled = true;
+      }
+    }
+
+    function onKeyDown(event) {
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        deleteSelectedObject();
+      }
+
+      if (currentMode === 'walk') {
+        switch (event.code) {
+          case 'KeyW':
+          case 'ArrowUp': walkKeys.w = true; break;
+          case 'KeyA':
+          case 'ArrowLeft': walkKeys.a = true; break;
+          case 'KeyS':
+          case 'ArrowDown': walkKeys.s = true; break;
+          case 'KeyD':
+          case 'ArrowRight': walkKeys.d = true; break;
+        }
+      }
+    }
+
+    function onKeyUp(event) {
+      if (currentMode === 'walk') {
+        switch (event.code) {
+          case 'KeyW':
+          case 'ArrowUp': walkKeys.w = false; break;
+          case 'KeyA':
+          case 'ArrowLeft': walkKeys.a = false; break;
+          case 'KeyS':
+          case 'ArrowDown': walkKeys.s = false; break;
+          case 'KeyD':
+          case 'ArrowRight': walkKeys.d = false; break;
+        }
+      }
+    }
+
+    function updateWalk(deltaTime) {
+      if (currentMode !== 'walk') return;
+
+      walkDirection.set(0, 0, 0);
+      const forward = new THREE.Vector3(Math.cos(walkYaw), 0, Math.sin(walkYaw));
+      const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), forward).normalize();
+
+      if (walkKeys.w) walkDirection.add(forward);
+      if (walkKeys.s) walkDirection.sub(forward);
+      if (walkKeys.d) walkDirection.add(right);
+      if (walkKeys.a) walkDirection.sub(right);
+
+      walkDirection.normalize();
+      const speed = 4.0;
+      walkVelocity.copy(walkDirection).multiplyScalar(speed * deltaTime);
+
+      const nextPos = camera.position.clone().add(walkVelocity);
+      const halfW = 8.1 / 2 - 0.4;
+      const halfD = 6.6 / 2 - 0.4;
+
+      camera.position.x = Math.max(-halfW, Math.min(halfW, nextPos.x));
+      camera.position.z = Math.max(-halfD, Math.min(halfD, nextPos.z));
+      camera.position.y = eyeHeight;
+
+      const target = new THREE.Vector3();
+      target.x = camera.position.x + Math.cos(walkYaw) * Math.cos(walkPitch);
+      target.z = camera.position.z + Math.sin(walkYaw) * Math.cos(walkPitch);
+      target.y = camera.position.y + Math.sin(walkPitch);
+      camera.lookAt(target);
+    }
+
+    function setupUI() {
+      const btnOrbit = document.getElementById('btn-orbit');
+      const btnWalk = document.getElementById('btn-walk');
+      const walkthroughOverlay = document.getElementById('walkthrough-overlay');
+      const hudBadge = document.getElementById('hud-mode-badge');
+      const hudGuide = document.getElementById('hud-text-guide');
+
+      btnOrbit.addEventListener('click', () => {
+        if (currentMode === 'orbit') return;
+        currentMode = 'orbit';
+        btnOrbit.classList.add('active');
+        btnWalk.classList.remove('active');
+        walkthroughOverlay.style.display = 'none';
+        controls.enabled = true;
+        controls.target.set(0, 1, 0);
+        camera.position.set(0, 12, 14);
+        hudBadge.innerText = "조감도";
+        hudGuide.innerText = "마우스 왼쪽 드래그: 회전 | 휠: 확대/축소 | 오른쪽 드래그: 이동";
+      });
+
+      btnWalk.addEventListener('click', () => {
+        if (currentMode === 'walk') return;
+        currentMode = 'walk';
+        btnWalk.classList.add('active');
+        btnOrbit.classList.remove('active');
+        walkthroughOverlay.style.display = 'block';
+        deselectObject();
+        controls.enabled = false;
+        camera.position.set(0, eyeHeight, 2.5);
+        walkYaw = -Math.PI / 2;
+        walkPitch = 0;
+        hudBadge.innerText = "1인칭 탐색";
+        hudGuide.innerText = "마우스 드래그: 시선 전환 | W, A, S, D 또는 방향키: 이동";
+      });
+
+      const addButtons = document.querySelectorAll('.add-item-btn');
+      addButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (currentMode === 'walk') {
+            alert("가구 배치는 '3D 조감도' 모드에서만 가능합니다.");
+            return;
+          }
+          const type = btn.getAttribute('data-type');
+          spawnFurniture(type);
+        });
+      });
+
+      const wallColors = document.querySelectorAll('#wall-selector .material-circle');
+      wallColors.forEach(circle => {
+        circle.addEventListener('click', () => {
+          wallColors.forEach(c => c.classList.remove('active'));
+          circle.classList.add('active');
+          const colorHex = circle.getAttribute('data-color');
+          wallMaterial.color.set(colorHex);
+        });
+      });
+
+      const floorTextures = document.querySelectorAll('#floor-selector-textures .material-circle');
+      floorTextures.forEach(circle => {
+        circle.addEventListener('click', () => {
+          floorTextures.forEach(c => c.classList.remove('active'));
+          circle.classList.add('active');
+          const textureType = circle.getAttribute('data-texture');
+          let newTexture;
+          if (textureType === 'wood') newTexture = createWoodTexture();
+          else if (textureType === 'tile') newTexture = createTileTexture();
+          else if (textureType === 'rubber') newTexture = createRubberTexture();
+          floorMaterial.map = newTexture;
+          floorMaterial.needsUpdate = true;
+        });
+      });
+
+      const rotSlider = document.getElementById('item-rotation');
+      rotSlider.addEventListener('input', (e) => {
+        if (selectedObject) {
+          selectedObject.rotation.y = THREE.MathUtils.degToRad(e.target.value);
+          const helper = selectedObject.getObjectByName("outline_helper");
+          if (helper) {
+            selectedObject.remove(helper);
+            const bbox = new THREE.BoxHelper(selectedObject, 0x818cf8);
+            bbox.name = "outline_helper";
+            selectedObject.add(bbox);
+          }
+        }
+      });
+
+      document.getElementById('btn-delete-item').addEventListener('click', deleteSelectedObject);
+
+      const floorButtons = document.querySelectorAll('.floor-btn');
+      floorButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          floorButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFloor = btn.getAttribute('data-floor');
+          while (furnitureGroup.children.length > 0) {
+            furnitureGroup.remove(furnitureGroup.children[0]);
+          }
+          deselectObject();
+          rebuildClassroom();
+          loadFloorPreset(currentFloor);
+        });
+      });
+
+      document.getElementById('btn-save').addEventListener('click', saveConfig);
+      document.getElementById('btn-load').addEventListener('click', loadConfig);
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        if (confirm("정말 전체 인테리어를 초기화하시겠습니까?")) {
+          while (furnitureGroup.children.length > 0) {
+            furnitureGroup.remove(furnitureGroup.children[0]);
+          }
+          deselectObject();
+        }
+      });
+
+      loadFloorPreset('1');
+    }
+
+    function loadFloorPreset(floor) {
+      if (floor === '1') {
+        // ── 1학년 교실 (도면 기준 8.1m x 6.6m 일반교실) ──
+        spawnFurniturePreset('blackboard',   0,    0, -3.15, 0);
+        spawnFurniturePreset('desk_teacher', 0,    0, -1.9,  Math.PI);
+        // 학생 책걸상 3열 2행
+        const coords1 = [
+          [-1.6, 0.4], [0, 0.4], [1.6, 0.4],
+          [-1.6, 1.7], [0, 1.7], [1.6, 1.7]
+        ];
+        coords1.forEach(pos => {
+          spawnFurniturePreset('desk_student', pos[0], 0, pos[1], 0);
+        });
+        spawnFurniturePreset('cabinet',   -3.4, 0, -2.4, Math.PI / 2);
+        spawnFurniturePreset('bookshelf',   3.4, 0,  1.6, -Math.PI / 2);
+        spawnFurniturePreset('plant',      -3.4, 0,  2.6, 0);
+        spawnFurniturePreset('plant',       3.4, 0, -2.6, 0);
+      } 
+      else if (floor === '2') {
+        spawnFurniturePreset('blackboard', 0, 0, -3.15, 0);
+        const coords = [
+          [-1.8, -1.2], [-0.6, -1.2], [0.6, -1.2], [1.8, -1.2],
+          [-1.2, 1.0], [1.2, 1.0]
+        ];
+        coords.forEach(pos => {
+          spawnFurniturePreset('computer_desk', pos[0], 0, pos[1], 0);
+        });
+        spawnFurniturePreset('bookshelf', -3.2, 0, -2.0, Math.PI / 2);
+        spawnFurniturePreset('bookshelf', -3.2, 0, -0.5, Math.PI / 2);
+        spawnFurniturePreset('plant', 3.2, 0, 2.5, 0);
+      } 
+      else if (floor === '3') {
+        spawnFurniturePreset('blackboard', 0, 0, -3.15, 0);
+        spawnFurniturePreset('science_table', -1.5, 0, -0.6, 0);
+        spawnFurniturePreset('science_table', 1.5, 0, -0.6, 0);
+        spawnFurniturePreset('science_table', -1.5, 0, 1.4, 0);
+        spawnFurniturePreset('science_table', 1.5, 0, 1.4, 0);
+        spawnFurniturePreset('cabinet', -3.2, 0, -2.2, Math.PI / 2);
+        spawnFurniturePreset('cabinet', -3.2, 0, -0.8, Math.PI / 2);
+        spawnFurniturePreset('plant', 3.2, 0, -2.6, 0);
+      } 
+      else if (floor === '4') {
+        spawnFurniturePreset('bookshelf', -3.2, 0, -2.2, Math.PI / 2);
+        spawnFurniturePreset('bookshelf', -3.2, 0, -0.8, Math.PI / 2);
+        spawnFurniturePreset('bookshelf', -3.2, 0, 0.6, Math.PI / 2);
+        spawnFurniturePreset('bookshelf', 3.2, 0, -2.2, -Math.PI / 2);
+        spawnFurniturePreset('bookshelf', 3.2, 0, -0.8, -Math.PI / 2);
+        spawnFurniturePreset('bookshelf', 3.2, 0, 0.6, -Math.PI / 2);
+        spawnFurniturePreset('desk_teacher', 0, 0, -0.8, 0);
+        spawnFurniturePreset('desk_teacher', 0, 0, 1.4, 0);
+        spawnFurniturePreset('plant', -1.8, 0, -2.5, 0);
+        spawnFurniturePreset('plant', 1.8, 0, -2.5, 0);
+      } 
+      else if (floor === 'roof') {
+        spawnFurniturePreset('solar_panel', -2.2, 0, -1.8, 0.4);
+        spawnFurniturePreset('solar_panel', 0, 0, -1.8, 0.4);
+        spawnFurniturePreset('solar_panel', 2.2, 0, -1.8, 0.4);
+        spawnFurniturePreset('plant', -3.0, 0, 1.0, 0);
+        spawnFurniturePreset('plant', -2.0, 0, 2.0, 0);
+        spawnFurniturePreset('plant', 2.0, 0, 2.0, 0);
+        spawnFurniturePreset('plant', 3.0, 0, 1.0, 0);
+        spawnFurniturePreset('desk_student', -1.0, 0, 0.4, 0);
+        spawnFurniturePreset('desk_student', 1.0, 0, 0.4, 0);
+      }
+    }
+
+    function spawnFurniturePreset(type, x, y, z, rotY) {
+      let model;
+      switch (type) {
+        case 'desk_student': model = createStudentDesk(); break;
+        case 'desk_teacher': model = createTeacherDesk(); break;
+        case 'blackboard': model = createBlackboard(); break;
+        case 'cabinet': model = createCabinet(); break;
+        case 'bookshelf': model = createBookshelf(); break;
+        case 'plant': model = createPlant(); break;
+        case 'science_table': model = createScienceTable(); break;
+        case 'computer_desk': model = createComputerDesk(); break;
+        case 'solar_panel': model = createSolarPanel(); break;
+        default: return;
+      }
+      model.position.set(x, y, z);
+      model.rotation.y = rotY;
+      furnitureGroup.add(model);
+    }
+
+    function saveConfig() {
+      const data = [];
+      furnitureGroup.children.forEach(child => {
+        data.push({
+          type: child.userData.type,
+          position: { x: child.position.x, y: child.position.y, z: child.position.z },
+          rotation: { x: child.rotation.x, y: child.rotation.y, z: child.rotation.z }
+        });
+      });
+
+      const jsonStr = JSON.stringify({
+        floor: currentFloor,
+        wallColor: '#' + wallMaterial.color.getHexString(),
+        furniture: data
+      });
+
+      localStorage.setItem(`eduspace_save_floor_${currentFloor}`, jsonStr);
+      alert(`지상 ${currentFloor}층 인테리어가 저장되었습니다!`);
+    }
+
+    function loadConfig() {
+      const jsonStr = localStorage.getItem(`eduspace_save_floor_${currentFloor}`);
+      if (!jsonStr) {
+        alert("이 층에 저장된 인테리어 기록이 없습니다.");
+        return;
+      }
+
+      const save = JSON.parse(jsonStr);
+      while (furnitureGroup.children.length > 0) {
+        furnitureGroup.remove(furnitureGroup.children[0]);
+      }
+      deselectObject();
+
+      if (save.wallColor) {
+        wallMaterial.color.set(save.wallColor);
+        const wallCircles = document.querySelectorAll('#wall-selector .material-circle');
+        wallCircles.forEach(circle => {
+          if (circle.getAttribute('data-color') === save.wallColor) {
+            wallCircles.forEach(c => c.classList.remove('active'));
+            circle.classList.add('active');
+          }
+        });
+      }
+
+      save.furniture.forEach(item => {
+        spawnFurniturePreset(item.type, item.position.x, item.position.y, item.position.z, item.rotation.y);
+      });
+
+      alert(`지상 ${currentFloor}층 저장 데이터를 성공적으로 불러왔습니다.`);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const deltaTime = clock.getDelta();
+      if (currentMode === 'walk') {
+        updateWalk(deltaTime);
+      } else {
+        controls.update();
+      }
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
