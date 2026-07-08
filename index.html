@@ -9,9 +9,9 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/examples/jsm/controls/OrbitControls.js": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
-        "three/examples/jsm/loaders/GLTFLoader.js": "https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"
+        "three": "./node_modules/three/build/three.module.js",
+        "three/examples/jsm/controls/OrbitControls.js": "./node_modules/three/examples/jsm/controls/OrbitControls.js",
+        "three/examples/jsm/loaders/GLTFLoader.js": "./node_modules/three/examples/jsm/loaders/GLTFLoader.js"
       }
     }
   </script>
@@ -58,6 +58,12 @@
         <button class="btn add-item-btn" data-type="desk_teacher">🖥 교사 교단</button>
         <button class="btn add-item-btn" data-type="blackboard">📺 전자칠판</button>
         <button class="btn add-item-btn" data-type="computer_desk">💻 컴퓨터 데스크</button>
+        <button class="btn add-item-btn" data-type="printer">🖨 프린터기</button>
+        <button class="btn add-item-btn" data-type="refrigerator">🧊 냉장고</button>
+        <button class="btn add-item-btn" data-type="wall_ac">❄️ 벽걸이 에어컨</button>
+        <button class="btn add-item-btn" data-type="wall_tv">📺 벽걸이 TV</button>
+        <button class="btn add-item-btn" data-type="notice_board">📌 게시판</button>
+        <button class="btn add-item-btn" data-type="trash_can">🗑 쓰레기통</button>
         <button class="btn add-item-btn" data-type="science_table">🔬 과학 실험대</button>
         <button class="btn add-item-btn" data-type="bookshelf">📖 책장</button>
         <button class="btn add-item-btn" data-type="cabinet">🗄 사물함</button>
@@ -101,6 +107,7 @@
       <div class="section-title">작업 관리</div>
       <div class="grid-container">
         <button class="btn active" id="btn-toggle-labels">🏷 방 이름 ON</button>
+        <button class="btn" id="btn-finish-editing">🔒 화면 고정</button>
         <button class="btn" id="btn-save">💾 저장</button>
         <button class="btn" id="btn-load">📂 불러오기</button>
         <button class="btn btn-danger" id="btn-clear">🗑 전체 초기화</button>
@@ -116,6 +123,10 @@
       <label style="font-size:11px;color:var(--text-muted);">회전 방향</label>
       <input type="range" min="0" max="360" value="0" class="rotation-slider" id="item-rotation">
     </div>
+    <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+      <button class="btn" id="btn-raise-item">🔼 높이 올리기</button>
+      <button class="btn" id="btn-lower-item">🔽 낮추기</button>
+    </div>
     <button class="btn btn-danger" style="width:100%;" id="btn-delete-item">🗑 삭제 (Delete)</button>
   </div>
 
@@ -123,7 +134,7 @@
   <div class="hud-controls">
     <div class="hud-item">
       <strong id="hud-mode-badge">조감도</strong>
-      <span id="hud-text-guide">드래그: 회전 | 휠: 확대축소 | 방 클릭: 입장</span>
+      <span id="hud-text-guide">마우스를 누른 채 드래그: 이동 | 휠: 확대축소 | 방 클릭: 입장</span>
     </div>
     <div class="hud-item" style="border-left:1px solid var(--panel-border);padding-left:16px;">
       <span id="hint-text">층 버튼을 눌러 시작하세요.</span>

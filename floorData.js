@@ -35,11 +35,11 @@ export const floor1Rooms = [
   // ──────────────────────────────────────────────────
 
   // ── 북측 관리·설비 구역 (z ≈ -14 ~ -8) ─────────────
-  { id: 'f1_print',       label: '인쇄실',         type: 'prep',        x: -23,  z: -11, w: 5.4, d: 4.5,
+  { id: 'f1_print',       label: '인쇄실',         type: 'prep',        x: -23,  z: -12.75, w: 5.4, d: 4.5,
     doors: OFFICE_DOOR, windows: [] },
-  { id: 'f1_worker_rest', label: '근로자 휴게실',  type: 'lounge',      x: -17,  z: -11, w: 5.4, d: 4.5,
+  { id: 'f1_worker_rest', label: '근로자 휴게실',  type: 'lounge',      x: -17,  z: -12.75, w: 5.4, d: 4.5,
     doors: OFFICE_DOOR, windows: OFFICE_WIN },
-  { id: 'f1_mgmt',        label: '관리실',         type: 'office',      x: -10,  z: -12, w: 6.6, d: 5.4,
+  { id: 'f1_mgmt',        label: '관리실',         type: 'office',      x: -10,  z: -12.3, w: 6.6, d: 5.4,
     doors: OFFICE_DOOR, windows: OFFICE_WIN },
   { id: 'f1_stairs1',     label: '계단실#1',       type: 'stairs',      x: -3,   z: -12, w: 5.4, d: 8.1 },
   { id: 'f1_elevator',    label: '엘리베이터',     type: 'stairs',      x:  2,   z: -11, w: 2.7, d: 2.7 },
@@ -61,8 +61,6 @@ export const floor1Rooms = [
   { id: 'f1_community',   label: '커뮤니티홀',     type: 'lobby',       x:  1,   z: +2,  w: 10.5, d: 7.5,
     doors: [{ wall: 'back', offset: 0, width: 1.8, height: 2.4 },
             { wall: 'front', offset: 0, width: 1.8, height: 2.4 }], windows: [] },
-  { id: 'f1_lobby',       label: '로비',           type: 'lobby',       x: +11,  z: +2,  w: 7.5, d: 7.5,
-    doors: [{ wall: 'front', offset: 0, width: 1.8, height: 2.4 }], windows: [] },
   { id: 'f1_vestibule1',  label: '방풍실#1',       type: 'lobby',       x: +18,  z: +2,  w: 5.4, d: 4.5,
     doors: [{ wall: 'right', offset: 0, width: 1.8, height: 2.4 }], windows: [] },
   { id: 'f1_cleaning',    label: '청소도구실',     type: 'prep',        x: +24,  z: +1,  w: 3.6, d: 3.6 },
@@ -131,16 +129,14 @@ export const floor2Rooms = [
   { id: 'f2_r9', label: '제2외국어교실', type: 'smart_class', x: 30.6,  z: 9, w: 8.1, d: 7.5, doors: CLASSROOM_DOOR, windows: CLASSROOM_WIN },
 
   // 중앙 열 (z = 0, d = 7.5)
-  { id: 'f2_m1', label: '커먼스러닝허브', type: 'lounge',      x: -18.45, z: 0, w: 16.2, d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
+  { id: 'f2_m1', label: '커먼스러닝허브', type: 'lounge',      x: -18.45, z: 0, w: 16.2, d: 7.5, doors: [], windows: [], hideStructure: true },
   { id: 'f2_m2', label: '열린 도서관',   type: 'lounge',      x: 6.3,   z: 0, w: 8.1,  d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
   { id: 'f2_m3', label: '상담실',        type: 'office',      x: 14.4,  z: 0, w: 8.1,  d: 7.5, doors: OFFICE_DOOR, windows: [] },
   { id: 'f2_m4', label: 'IB 홈베이스',   type: 'smart_class', x: 22.5,  z: 0, w: 8.1,  d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f2_m5', label: '장애인화장실(남)', type: 'toilet',  x: 28.5,  z: 0, w: 3.9,  d: 7.5, doors: OFFICE_DOOR, windows: [] },
   { id: 'f2_m6', label: '방송실',        type: 'office',      x: 32.55, z: -1.5, w: 4.2, d: 4.5, doors: OFFICE_DOOR, windows: [] },
   { id: 'f2_m7', label: '창고',          type: 'prep',        x: 32.55, z: 2.25, w: 4.2, d: 3.0, doors: OFFICE_DOOR, windows: [] },
 
   // 북측 열 (z = -9, d = 7.5)
-  { id: 'f2_n1', label: '복도',          type: 'lobby',       x: -22.5, z: -9, w: 8.1, d: 7.5, doors: [], windows: [] },
   { id: 'f2_n2', label: '계단실#1',      type: 'stairs',      x: -10.0, z: -9, w: 5.4, d: 7.5, doors: [], windows: [] },
   { id: 'f2_n3', label: 'EV/PS',         type: 'stairs',      x: -4.6,  z: -9, w: 5.4, d: 7.5, doors: [], windows: [] },
   { id: 'f2_n4', label: '커뮤니티 스탭', type: 'lounge',      x: 6.3,   z: -9, w: 8.1, d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
@@ -164,14 +160,12 @@ export const floor3Rooms = [
   { id: 'f3_r10',label: '자유교실#2',    type: 'classroom',   x: 38.7,  z: 9, w: 8.1, d: 7.5, doors: CLASSROOM_DOOR, windows: CLASSROOM_WIN },
 
   // 중앙 열 (z = 0, d = 7.5)
-  { id: 'f3_m1', label: '커먼스러닝허브', type: 'lounge',      x: -18.45, z: 0, w: 16.2, d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f3_m2', label: '러닝허브',      type: 'lounge',      x: 6.3,   z: 0, w: 8.1,  d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f3_m3', label: 'IB 홈베이스',   type: 'smart_class', x: 14.4,  z: 0, w: 8.1,  d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f3_m4', label: '장애인화장실(남)', type: 'toilet',  x: 22.5,  z: 0, w: 8.1,  d: 7.5, doors: OFFICE_DOOR, windows: [] },
+  { id: 'f3_m1', label: '커먼스러닝허브', type: 'lounge',      x: -18.45, z: 0, w: 16.2, d: 7.5, doors: [], windows: [], hideStructure: true },
+  { id: 'f3_m2', label: '러닝허브',      type: 'lounge',      x: 6.3,   z: 0, w: 8.1,  d: 7.5, doors: [], windows: [], hideStructure: true },
+  { id: 'f3_m3', label: 'IB 홈베이스',   type: 'smart_class', x: 14.4,  z: 0, w: 8.1,  d: 7.5, doors: [], windows: [], hideStructure: true },
   { id: 'f3_m5', label: '협의회실',      type: 'office',      x: 38.7,  z: 0, w: 8.1,  d: 7.5, doors: OFFICE_DOOR, windows: [] },
 
   // 북측 열 (z = -9, d = 7.5)
-  { id: 'f3_n1', label: '복도',          type: 'lobby',       x: -22.5, z: -9, w: 8.1, d: 7.5, doors: [], windows: [] },
   { id: 'f3_n2', label: '계단실#1',      type: 'stairs',      x: -10.0, z: -9, w: 5.4, d: 7.5, doors: [], windows: [] },
   { id: 'f3_n3', label: 'EV/PS',         type: 'stairs',      x: -4.6,  z: -9, w: 5.4, d: 7.5, doors: [], windows: [] },
   { id: 'f3_n4', label: '교사휴게실(남)', type: 'lounge',     x: 0.9,   z: -9, w: 5.4, d: 7.5, doors: OFFICE_DOOR, windows: [] },
@@ -197,14 +191,12 @@ export const floor4Rooms = [
   { id: 'f4_r9', label: '공용교실#7',    type: 'classroom',   x: 30.6,  z: 9, w: 8.1, d: 7.5, doors: CLASSROOM_DOOR, windows: CLASSROOM_WIN },
 
   // 중앙 열 (z = 0, d = 7.5)
-  { id: 'f4_m1', label: '커먼스러닝허브', type: 'lounge',      x: -18.45, z: 0, w: 16.2, d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f4_m2', label: '러닝허브',      type: 'lounge',      x: 6.3,   z: 0, w: 8.1,  d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f4_m3', label: 'IB 홈베이스',   type: 'smart_class', x: 14.4,  z: 0, w: 8.1,  d: 7.5, doors: CLASSROOM_DOOR, windows: [] },
-  { id: 'f4_m4', label: '장애인화장실(남)', type: 'toilet',  x: 22.5,  z: 0, w: 8.1,  d: 7.5, doors: OFFICE_DOOR, windows: [] },
+  { id: 'f4_m1', label: '커먼스러닝허브', type: 'lounge',      x: -18.45, z: 0, w: 16.2, d: 7.5, doors: [], windows: [], hideStructure: true },
+  { id: 'f4_m2', label: '러닝허브',      type: 'lounge',      x: 6.3,   z: 0, w: 8.1,  d: 7.5, doors: [], windows: [], hideStructure: true },
+  { id: 'f4_m3', label: 'IB 홈베이스',   type: 'smart_class', x: 14.4,  z: 0, w: 8.1,  d: 7.5, doors: [], windows: [], hideStructure: true },
   { id: 'f4_m5', label: '교재연구실',    type: 'office',      x: 38.7,  z: 0, w: 8.1,  d: 7.5, doors: OFFICE_DOOR, windows: [] },
 
   // 북측 열 (z = -9, d = 7.5)
-  { id: 'f4_n1', label: '복도',          type: 'lobby',       x: -22.5, z: -9, w: 8.1, d: 7.5, doors: [], windows: [] },
   { id: 'f4_n2', label: '계단실#1',      type: 'stairs',      x: -10.0, z: -9, w: 5.4, d: 7.5, doors: [], windows: [] },
   { id: 'f4_n3', label: 'EV/PS',         type: 'stairs',      x: -4.6,  z: -9, w: 5.4, d: 7.5, doors: [], windows: [] },
   { id: 'f4_n4', label: '교사휴게실(여)', type: 'lounge',     x: 0.9,   z: -9, w: 5.4, d: 7.5, doors: OFFICE_DOOR, windows: [] },

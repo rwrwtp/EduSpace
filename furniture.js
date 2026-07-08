@@ -139,6 +139,72 @@ export function createComputerDesk() {
   return group;
 }
 
+export function createPrinter() {
+  const group = new THREE.Group();
+  group.name = '프린터기';
+  group.userData = { type: 'printer' };
+  group.add(mesh(new THREE.BoxGeometry(0.7, 0.35, 0.55), { color: 0xf8fafc, roughness: 0.5 }, 0, 0.175, 0));
+  group.add(mesh(new THREE.BoxGeometry(0.64, 0.1, 0.48), { color: 0x1f2937, roughness: 0.4 }, 0, 0.33, -0.04));
+  group.add(mesh(new THREE.BoxGeometry(0.45, 0.02, 0.28), { color: 0xe2e8f0, roughness: 0.3 }, 0, 0.26, 0.18));
+  group.add(mesh(new THREE.BoxGeometry(0.14, 0.08, 0.02), { color: 0x111827, roughness: 0.4 }, -0.22, 0.24, 0.25));
+  return group;
+}
+
+export function createWallAC() {
+  const group = new THREE.Group();
+  group.name = '벽걸이 에어컨';
+  group.userData = { type: 'wall_ac' };
+  group.add(mesh(new THREE.BoxGeometry(1.4, 0.3, 0.25), { color: 0xf8fafc, roughness: 0.5 }, 0, 0.15, 0));
+  group.add(mesh(new THREE.BoxGeometry(1.3, 0.18, 0.02), { color: 0xcbd5e1, roughness: 0.4 }, 0, 0.15, 0.14));
+  for (let x = -0.55; x <= 0.55; x += 0.22) {
+    group.add(mesh(new THREE.BoxGeometry(0.12, 0.12, 0.02), { color: 0x94a3b8, roughness: 0.6 }, x, 0.15, 0.13));
+  }
+  return group;
+}
+
+export function createNoticeBoard() {
+  const group = new THREE.Group();
+  group.name = '게시판';
+  group.userData = { type: 'notice_board' };
+  group.add(mesh(new THREE.BoxGeometry(1.0, 0.7, 0.06), { color: 0xf8fafc, roughness: 0.6 }, 0, 0.35, 0));
+  group.add(mesh(new THREE.BoxGeometry(1.04, 0.74, 0.02), { color: 0x64748b, roughness: 0.5 }, 0, 0.35, -0.03));
+  const pinColors = [0xef4444, 0x22c55e, 0x2563eb, 0xfacc15];
+  pinColors.forEach((col, idx) => {
+    group.add(mesh(new THREE.BoxGeometry(0.1, 0.08, 0.02), { color: col, roughness: 0.4 }, -0.34 + idx * 0.22, 0.45, 0.02));
+  });
+  return group;
+}
+
+export function createTrashCan() {
+  const group = new THREE.Group();
+  group.name = '쓰레기통';
+  group.userData = { type: 'trash_can' };
+  group.add(mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.4, 16), { color: 0x475569, roughness: 0.6 }, 0, 0.2, 0));
+  group.add(mesh(new THREE.TorusGeometry(0.27, 0.03, 12, 24), { color: 0x1e293b, roughness: 0.7 }, 0, 0.4, 0));
+  return group;
+}
+
+export function createRefrigerator() {
+  const group = new THREE.Group();
+  group.name = '냉장고';
+  group.userData = { type: 'refrigerator' };
+  group.add(mesh(new THREE.BoxGeometry(0.8, 1.8, 0.7), { color: 0xe2e8f0, roughness: 0.5 }, 0, 0.9, 0));
+  group.add(mesh(new THREE.BoxGeometry(0.76, 0.02, 0.04), { color: 0x94a3b8, roughness: 0.6 }, 0, 1.05, 0.36));
+  group.add(mesh(new THREE.BoxGeometry(0.02, 0.5, 0.02), { color: 0x475569, roughness: 0.6 }, -0.27, 0.8, 0.36));
+  group.add(mesh(new THREE.BoxGeometry(0.02, 0.4, 0.02), { color: 0x475569, roughness: 0.6 }, 0.27, 0.35, 0.36));
+  return group;
+}
+
+export function createWallTV() {
+  const group = new THREE.Group();
+  group.name = '벽걸이 TV';
+  group.userData = { type: 'wall_tv' };
+  group.add(mesh(new THREE.BoxGeometry(1.2, 0.7, 0.05), { color: 0x1f2937, roughness: 0.3 }, 0, 0.35, 0));
+  group.add(mesh(new THREE.BoxGeometry(1.08, 0.58, 0.01), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 }), 0, 0.35, 0.03));
+  group.add(mesh(new THREE.BoxGeometry(0.18, 0.02, 0.02), { color: 0x475569, roughness: 0.6 }, 0, 0.1, 0));
+  return group;
+}
+
 export function createSolarPanel() {
   const group = new THREE.Group();
   group.name = '태양광 패널';
@@ -247,6 +313,12 @@ export function createFurniture(type) {
     case 'plant':         return createPlant();
     case 'science_table': return createScienceTable();
     case 'computer_desk': return createComputerDesk();
+    case 'printer':       return createPrinter();
+    case 'wall_ac':       return createWallAC();
+    case 'notice_board':  return createNoticeBoard();
+    case 'trash_can':     return createTrashCan();
+    case 'refrigerator':  return createRefrigerator();
+    case 'wall_tv':       return createWallTV();
     case 'solar_panel':   return createSolarPanel();
     case 'sofa':          return createSofa();
     case 'health_bed':    return createHealthBed();

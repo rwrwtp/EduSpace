@@ -10,12 +10,14 @@ let furnitureGroup, roomMeshes = [];
 let selectedObject = null;
 let selectedRoom = null;
 let isDragging = false;
+let pointerActive = false;
 let dragPlane;
 const offset = new THREE.Vector3();
 const mouse = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
 let currentFloor = '1';
 let currentMode = 'orbit';
+let viewLocked = false;
 let orthoCamera = null;
 let activeCamera = null;
 let ambientLight = null;
@@ -56,6 +58,9 @@ export function init() {
   controls.maxPolarAngle = Math.PI/2 - 0.05;
   controls.minDistance = 3;
   controls.maxDistance = 120;
+  controls.enableRotate = false;
+  controls.enablePan = false;
+  controls.enableZoom = true;
 
   // 조명
   ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -85,9 +90,11 @@ export function init() {
 
   // 이벤트
   window.addEventListener('resize', onResize);
-  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointerdown', onPointerDown, true);
   renderer.domElement.addEventListener('pointermove', onPointerMove);
-  renderer.domElement.addEventListener('pointerup', onPointerUp);
+  renderer.domElement.addEventListener('pointerup', onPointerUp, true);
+  renderer.domElement.addEventListener('pointercancel', onPointerUp, true);
+  renderer.domElement.addEventListener('pointerout', onPointerUp, true);
   window.addEventListener('keydown', onKeyDown);
 
   loadFloor(currentFloor);
@@ -122,7 +129,7 @@ export function loadFloor(floorKey) {
     floor.receiveShadow = true;
     group.add(floor);
 
-    if (!['stairs','toilet','solar','garden'].includes(room.type)) {
+    if (!['stairs','toilet','solar','garden'].includes(room.type) && !room.hideStructure) {
       const wallMat = new THREE.MeshStandardMaterial({ color: cfg.wall, roughness: 0.8, side: THREE.DoubleSide });
       if (room.doors || room.windows) {
         buildRoomWalls(group, room, wallH, wallMat);
@@ -519,6 +526,20 @@ export function rotateSelected(deg) {
   }
 }
 
+export function raiseSelected() {
+  if (!selectedObject) return;
+  selectedObject.position.y += 0.2;
+  const h = selectedObject.getObjectByName('outline');
+  if (h) { selectedObject.remove(h); const nb = new THREE.BoxHelper(selectedObject, 0x818cf8); nb.name='outline'; selectedObject.add(nb); }
+}
+
+export function lowerSelected() {
+  if (!selectedObject) return;
+  selectedObject.position.y = Math.max(0, selectedObject.position.y - 0.2);
+  const h = selectedObject.getObjectByName('outline');
+  if (h) { selectedObject.remove(h); const nb = new THREE.BoxHelper(selectedObject, 0x818cf8); nb.name='outline'; selectedObject.add(nb); }
+}
+
 // ── 마감재 변경 ───────────────────────────────────────
 export function changeWallColor(hex) {
   if (!selectedRoom) return;
@@ -541,6 +562,8 @@ export function changeFloorColor(hex) {
 
 // ── 포인터 이벤트 ─────────────────────────────────────
 function onPointerDown(e) {
+  if (viewLocked) return;
+
   mouse.x = (e.clientX/innerWidth)*2-1;
   mouse.y = -(e.clientY/innerHeight)*2+1;
   raycaster.setFromCamera(mouse, activeCamera);
@@ -551,8 +574,9 @@ function onPointerDown(e) {
     let root = fi[0].object;
     while (root.parent && root.parent !== furnitureGroup) root = root.parent;
     selectObject(root);
-    if (currentMode === 'orbit') controls.enabled = false;
     isDragging = true;
+    pointerActive = true;
+    if (controls) controls.enabled = false;
     const pi = raycaster.intersectObject(dragPlane);
     if (pi.length > 0) offset.copy(root.position).sub(pi[0].point);
     return;
@@ -566,11 +590,17 @@ function onPointerDown(e) {
     const g = root.parent;
     if (g && g.userData && g.userData.room) {
       enterRoom(g.userData.room);
+      return;
     }
-    return;
   }
 
-  deselectObject();
+  if (!viewLocked) {
+    pointerActive = true;
+    if (controls) {
+      controls.enableRotate = currentMode === 'orbit';
+      controls.enablePan = currentMode === 'topdown';
+    }
+  }
 }
 
 function onPointerMove(e) {
@@ -594,13 +624,85 @@ function onPointerMove(e) {
 
 function onPointerUp() {
   isDragging = false;
-  if (currentMode === 'orbit') controls.enabled = true;
+  pointerActive = false;
+  if (!viewLocked) {
+    if (controls) {
+      controls.enableRotate = false;
+      controls.enablePan = false;
+    }
+    applyViewLockState();
+  }
 }
 
 // ── 키보드 ────────────────────────────────────────────
 function onKeyDown(e) {
-  if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
-  if (e.key === 'Escape') { deselectObject(); selectedRoom = null; updateRoomPanel(null); }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    deleteSelected();
+    return;
+  }
+  if (e.key === 'Escape') {
+    deselectObject();
+    selectedRoom = null;
+    updateRoomPanel(null);
+    return;
+  }
+  if (selectedObject) {
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      e.preventDefault();
+      raiseSelected();
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      e.preventDefault();
+      lowerSelected();
+      return;
+    }
+  }
+}
+
+function applyViewLockState() {
+  if (!controls) return;
+  if (viewLocked) {
+    controls.enabled = false;
+    controls.enableRotate = false;
+    controls.enablePan = false;
+    return;
+  }
+
+  controls.enabled = true;
+  controls.enableRotate = false;
+  controls.enablePan = false;
+  controls.enableZoom = true;
+  if (currentMode === 'orbit') {
+    controls.maxPolarAngle = Math.PI/2 - 0.05;
+  } else if (currentMode === 'topdown') {
+    controls.screenSpacePanning = false;
+  }
+}
+
+function moveCameraToPoint(point) {
+  if (currentMode === 'orbit') {
+    const delta = new THREE.Vector3().subVectors(point, controls.target);
+    controls.target.copy(point);
+    camera.position.add(delta);
+    controls.update();
+  } else if (currentMode === 'topdown') {
+    controls.target.copy(point);
+    orthoCamera.position.set(point.x, orthoCamera.position.y, point.z);
+    orthoCamera.lookAt(point.x, 0, point.z);
+    controls.update();
+  }
+}
+
+export function setViewLock(locked) {
+  viewLocked = locked;
+  applyViewLockState();
+}
+
+export function toggleViewLock() {
+  viewLocked = !viewLocked;
+  applyViewLockState();
+  return viewLocked;
 }
 
 // ── 카메라 모드 전환 ──────────────────────────────────
@@ -612,9 +714,8 @@ export function setMode(mode) {
     ambientLight.intensity = 0.5;
     renderer.shadowMap.enabled = true;
     controls.object = camera;
-    controls.enabled = true;
-    controls.enableRotate = true;
-    controls.enablePan = true;
+    controls.enableRotate = false;
+    controls.enablePan = false;
     controls.maxPolarAngle = Math.PI/2 - 0.05;
     activeCamera = camera;
     camera.position.set(0, 35, 40);
@@ -628,13 +729,13 @@ export function setMode(mode) {
     orthoCamera.position.set(controls.target.x, 200, controls.target.z);
     orthoCamera.lookAt(controls.target.x, 0, controls.target.z);
     controls.object = orthoCamera;
-    controls.enabled = true;
     controls.enableRotate = false;
-    controls.enablePan = true;
+    controls.enablePan = false;
     controls.screenSpacePanning = true;
     activeCamera = orthoCamera;
     controls.update();
   }
+  applyViewLockState();
 }
 
 // ── 저장/불러오기 ─────────────────────────────────────
